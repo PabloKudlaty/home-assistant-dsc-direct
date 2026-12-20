@@ -6,7 +6,7 @@ from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.core import callback
 import logging
 DOMAIN='dsc_direct'
-PLATFORMS=['binary_sensor','sensor']
+PLATFORMS=['binary_sensor','sensor','alarm_control_panel']
 LOG=logging.getLogger(__name__)
 
 async def fetch(hass,key,cursor,host):
