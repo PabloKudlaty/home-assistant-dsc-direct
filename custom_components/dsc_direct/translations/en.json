@@ -1,0 +1,20 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "DSC Direct",
+        "description": "Enter the host shown in DSC Direct and the app bridge key. Never enter an alarm PIN or EVL4 password.",
+        "data": {
+          "bridge_key": "Bridge key",
+          "host": "Bridge hostname from dashboard footer"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Check your bridge key and local app."
+    },
+    "abort": {
+      "already_configured": "Already configured."
+    }
+  }
+}

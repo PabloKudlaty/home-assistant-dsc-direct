@@ -1,0 +1,15 @@
+{
+  "domain": "dsc_direct",
+  "name": "DSC Direct",
+  "version": "2.2.0",
+  "config_flow": true,
+  "documentation": "https://github.com/owner/repository",
+  "codeowners": [
+    "@owner"
+  ],
+  "requirements": [],
+  "iot_class": "local_polling",
+  "integration_type": "hub",
+  "single_config_entry": true,
+  "issue_tracker": "https://github.com/owner/repository/issues"
+}

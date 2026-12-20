@@ -1,0 +1,20 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "DSC Direct",
+        "description": "Podaj host mostka z panelu DSC Direct i klucz z opcji aplikacji. Nie wpisuj PIN-u ani hasła EVL4.",
+        "data": {
+          "bridge_key": "Klucz mostka",
+          "host": "Host mostka z dolnej części panelu"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Sprawdź klucz i działanie lokalnej aplikacji DSC Direct."
+    },
+    "abort": {
+      "already_configured": "Dodano już DSC Direct."
+    }
+  }
+}
