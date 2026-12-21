@@ -4,10 +4,16 @@ import re
 from typing import Any
 
 DOMAIN = "dsc_direct"
-SUPPORTED_API_VERSIONS = {1}
+SUPPORTED_API_VERSIONS = {2}
 HOST_PATTERN = re.compile(r"(?:[0-9a-f]{8}|local)-dsc-direct")
 KEY_PATTERN = re.compile(r"[A-Za-z0-9_-]{32,128}")
+KEYPAD_PATTERN = re.compile(r"[0-9*#FAPabcde<>]{1,6}")
 ZONE_TYPES = {"door", "motion", "smoke", "glass_break", "water", "other"}
+ALARM_STATUSES = {
+    "disarmed", "arming", "pending", "armed_away", "armed_home", "armed_night", "triggered",
+}
+FEATURES = ("arming", "disarming", "keypad", "bypass", "chime", "pgm")
+LED_STATES = {"on", "off", "flash"}
 
 
 class BridgeError(ValueError):
@@ -54,7 +60,6 @@ def validate_snapshot(data: Any) -> dict[str, Any]:
         or type(data.get("seq")) is not int
         or data["seq"] < 0
         or not isinstance(data.get("live"), bool)
-        or not isinstance(data.get("control"), dict)
         or not isinstance(data.get("actions"), dict)
     ):
         raise BridgeProtocolError("invalid_snapshot_metadata")
@@ -77,8 +82,7 @@ def validate_snapshot(data: Any) -> dict[str, Any]:
             type(data[metric]) is not int or data[metric] < 0
         ):
             raise BridgeProtocolError(f"invalid_{metric}")
-    if "fresh" in data["control"] and not isinstance(data["control"]["fresh"], bool):
-        raise BridgeProtocolError("invalid_control_freshness")
+    _validate_control(data)
 
     items = data.get("items")
     if not isinstance(items, dict) or "connection" not in items:
@@ -126,14 +130,100 @@ def validate_snapshot(data: Any) -> dict[str, Any]:
     return data
 
 
+def _is_zone(value: Any) -> bool:
+    return isinstance(value, str) and bool(re.fullmatch(r"[1-9][0-9]?", value)) and int(value) <= 64
+
+
+def _is_partition(value: Any) -> bool:
+    return isinstance(value, str) and bool(re.fullmatch(r"[1-8]", value))
+
+
+def _optional(value: Any, kind: type) -> bool:
+    return value is None or isinstance(value, kind)
+
+
+def _validate_control(data: dict[str, Any]) -> None:
+    """Validate the per-partition control block introduced in API v2."""
+    partitions = data.get("partitions")
+    if not isinstance(partitions, dict):
+        raise BridgeProtocolError("invalid_partitions")
+    for partition, info in partitions.items():
+        if (
+            not _is_partition(partition)
+            or not isinstance(info, dict)
+            or not isinstance(info.get("name"), str)
+            or not info["name"]
+            or not isinstance(info.get("fresh"), bool)
+            or (info.get("status") is not None and info["status"] not in ALARM_STATUSES)
+            or not _optional(info.get("chime"), bool)
+            or not _optional(info.get("arm_token"), str)
+            or not _optional(info.get("disarm_token"), str)
+        ):
+            raise BridgeProtocolError("invalid_partition")
+
+    features = data.get("features")
+    if not isinstance(features, dict) or any(
+        name not in FEATURES or not isinstance(enabled, bool)
+        for name, enabled in features.items()
+    ):
+        raise BridgeProtocolError("invalid_features")
+    if type(data.get("digits")) is not int or data["digits"] not in (0, 4, 6):
+        raise BridgeProtocolError("invalid_digits")
+
+    zone_partitions = data.get("zone_partitions")
+    if not isinstance(zone_partitions, dict) or any(
+        not _is_zone(zone) or not _is_partition(partition)
+        for zone, partition in zone_partitions.items()
+    ):
+        raise BridgeProtocolError("invalid_zone_partitions")
+    bypassed = data.get("bypassed")
+    if bypassed is not None and (
+        not isinstance(bypassed, list) or not all(_is_zone(zone) for zone in bypassed)
+    ):
+        raise BridgeProtocolError("invalid_bypassed")
+    outputs = data.get("pgm_outputs")
+    if not isinstance(outputs, dict) or any(
+        not isinstance(output, str)
+        or not re.fullmatch(r"[1-4]", output)
+        or not isinstance(name, str)
+        or not name
+        for output, name in outputs.items()
+    ):
+        raise BridgeProtocolError("invalid_pgm_outputs")
+    leds = data.get("keypad_leds")
+    if not isinstance(leds, dict) or any(
+        not isinstance(name, str) or value not in LED_STATES for name, value in leds.items()
+    ):
+        raise BridgeProtocolError("invalid_keypad_leds")
+
+
 def snapshot_is_fresh(data: dict[str, Any]) -> bool:
-    """Use one freshness signal, retaining compatibility with older bridges."""
+    """Use one freshness signal: recent TPI data, falling back to an active session."""
     if isinstance(data.get("data_fresh"), bool):
         return data["data_fresh"]
-    control = data.get("control", {})
-    if isinstance(control, dict) and isinstance(control.get("fresh"), bool):
-        return control["fresh"]
     return data.get("live") is True
+
+
+def item_partition(key: str, data: dict[str, Any]) -> str | None:
+    """Return the described partition (apartment) an item belongs to, if any."""
+    partition = None
+    if match := re.fullmatch(r"p([1-8])(?:_(?:arm|disarm))?", key):
+        partition = match.group(1)
+    elif match := re.fullmatch(r"l([1-9][0-9]?)_[a-z]+", key):
+        partition = data.get("zone_partitions", {}).get(match.group(1))
+    elif match := re.fullmatch(r"fault_[0-9]+_([1-8])", key):
+        partition = match.group(1)
+    return partition if partition in data.get("partitions", {}) else None
+
+
+def layout_signature(data: dict[str, Any]) -> tuple:
+    """Values that decide which devices and entities exist; a change requires a reload."""
+    return (
+        tuple(sorted((p, info["name"]) for p, info in data.get("partitions", {}).items())),
+        tuple(sorted(data.get("zone_partitions", {}).items())),
+        tuple(sorted(data.get("pgm_outputs", {}).items())),
+        tuple(sorted(name for name, on in data.get("features", {}).items() if on)),
+    )
 
 
 def count_missing_sequences(previous_sequence: int, events: list, latest_sequence: int) -> int:

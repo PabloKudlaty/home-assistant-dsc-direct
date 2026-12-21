@@ -78,6 +78,64 @@
       "event_history_gap": {
         "name": "Przerwa w historii zdarzeń"
       }
+    },
+    "alarm_control_panel": {
+      "alarm": {
+        "name": "Alarm"
+      }
+    },
+    "switch": {
+      "chime": {
+        "name": "Gong"
+      }
+    }
+  },
+  "services": {
+    "keypress": {
+      "name": "Naci?nij klawisze",
+      "description": "Wysy?a naci?ni?cia klawiszy do partycji dok?adnie jak fizyczna klawiatura DSC. Ka?de wywo?anie jest przekazywane od razu.",
+      "fields": {
+        "partition": {
+          "name": "Partycja",
+          "description": "Numer opisanej partycji (mieszkania) 1?8."
+        },
+        "keys": {
+          "name": "Klawisze",
+          "description": "1?6 klawiszy: 0?9, *, #, F/A/P, klawisze funkcyjne a?e, < >."
+        }
+      }
+    },
+    "bypass_zone": {
+      "name": "Bypass linii",
+      "description": "W??cza lub cofa bypass linii (*1) w rozbrojonym mieszkaniu.",
+      "fields": {
+        "zone": {
+          "name": "Linia",
+          "description": "Numer linii 1?64 przypisanej do opisanej partycji."
+        },
+        "bypass": {
+          "name": "Bypass",
+          "description": "W??czone ? bypass, wy??czone ? przywr?cenie linii."
+        }
+      }
+    },
+    "command_output": {
+      "name": "Wyzw?l wyj?cie PGM",
+      "description": "Aktywuje opisane wyj?cie (*7) dla partycji.",
+      "fields": {
+        "partition": {
+          "name": "Partycja",
+          "description": "Numer opisanej partycji 1?8."
+        },
+        "output": {
+          "name": "Wyj?cie",
+          "description": "Wyj?cie 1?4."
+        },
+        "code": {
+          "name": "Kod",
+          "description": "Kod DSC, tylko je?li centrala go wymaga dla wyj??. Nie jest zapisywany."
+        }
+      }
     }
   }
 }

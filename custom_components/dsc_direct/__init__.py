@@ -1,7 +1,13 @@
 import asyncio
 import logging
 from datetime import timedelta
+from pathlib import Path
 import aiohttp
+import voluptuous as vol
+from homeassistant.config_entries import ConfigEntryState
+from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator,UpdateFailed,CoordinatorEntity
@@ -12,12 +18,20 @@ from .api import (
     BridgeError,
     BridgeProtocolError,
     DOMAIN,
+    KEYPAD_PATTERN,
     count_missing_sequences,
+    item_partition,
+    layout_signature,
     normalize_host,
     snapshot_is_fresh,
     validate_key,
     validate_snapshot,
 )
+
+_LOGGER = logging.getLogger(__name__)
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
+CARD_URL = '/dsc_direct/dsc-keypad-card.js'
+CARD_VERSION = '3.0.0'
 
 async def fetch(hass,key,cursor,host):
     host = normalize_host(host)
@@ -96,6 +110,33 @@ class Feed(DataUpdateCoordinator):
         self.cursor = f"{boot}:{sequence}"
         return data
 
+    async def async_post(self, path, payload, refresh=True):
+        """Send one command to the add-on; the result is reported later by the panel itself."""
+        try:
+            async with async_get_clientsession(self.hass).post(
+                f'http://{self.host}:8100/{path}',
+                headers={'Authorization': 'Bearer ' + self.key},
+                json=payload,
+                allow_redirects=False,
+                timeout=aiohttp.ClientTimeout(total=6),
+            ) as response:
+                status = response.status
+                try:
+                    message = (await response.json(content_type=None)).get('message', '')
+                except (aiohttp.ClientError, ValueError, AttributeError):
+                    message = ''
+        except (aiohttp.ClientError, asyncio.TimeoutError):
+            raise HomeAssistantError('Wynik nieznany. Nie powtarzaj. Sprawdź klawiaturę DSC.') from None
+        finally:
+            payload = None
+        if status == 403 and not message:
+            message = 'Funkcja wyłączona w opcjach aplikacji DSC Direct.'
+        if status not in (200, 202):
+            raise HomeAssistantError(message or 'Brak potwierdzenia wysyłki. Sprawdź stan centrali.')
+        if refresh:
+            await self.async_request_refresh()
+        return message
+
     def _detect_event_gaps(self, events, latest_sequence, boot):
         """Report sequences lost while the bridge's bounded event queue rolled over."""
         missing = count_missing_sequences(
@@ -136,15 +177,90 @@ class Feed(DataUpdateCoordinator):
         self._issue_key = issue_key
 
 
-PLATFORMS = ['binary_sensor', 'sensor', 'alarm_control_panel']
+PLATFORMS = ['binary_sensor', 'sensor', 'alarm_control_panel', 'switch', 'button']
+
+PARTITION = vol.All(vol.Coerce(int), vol.Range(min=1, max=8))
+KEYPRESS_SCHEMA = vol.Schema({
+    vol.Required('partition'): PARTITION,
+    vol.Required('keys'): vol.All(cv.string, vol.Match(KEYPAD_PATTERN.pattern + '$')),
+})
+BYPASS_SCHEMA = vol.Schema({
+    vol.Required('zone'): vol.All(vol.Coerce(int), vol.Range(min=1, max=64)),
+    vol.Required('bypass'): cv.boolean,
+})
+OUTPUT_SCHEMA = vol.Schema({
+    vol.Required('partition'): PARTITION,
+    vol.Required('output'): vol.All(vol.Coerce(int), vol.Range(min=1, max=4)),
+    vol.Optional('code'): vol.All(cv.string, vol.Match(r'^(?:[0-9]{4}|[0-9]{6})$')),
+})
+
+
+def loaded_feed(hass):
+    for entry in hass.config_entries.async_entries(DOMAIN):
+        if entry.state is ConfigEntryState.LOADED:
+            return entry.runtime_data
+    raise HomeAssistantError('Integracja DSC Direct nie jest załadowana.')
+
+
+async def async_setup(hass, config):
+    async def keypress(call):
+        # One call per click keeps the order and timing of a physical keypad.
+        await loaded_feed(hass).async_post(
+            'keypad', {'partition': str(call.data['partition']), 'keys': call.data['keys']}, refresh=False
+        )
+
+    async def bypass_zone(call):
+        feed = loaded_feed(hass)
+        zone = str(call.data['zone'])
+        partition = feed.data['zone_partitions'].get(zone)
+        if partition not in feed.data['partitions']:
+            raise HomeAssistantError(f'Linia {zone} nie jest przypisana do opisanego mieszkania.')
+        await feed.async_post('bypass', {'partition': partition, 'zone': zone, 'bypass': call.data['bypass']})
+
+    async def command_output(call):
+        payload = {'partition': str(call.data['partition']), 'output': str(call.data['output'])}
+        if call.data.get('code'):
+            payload['pin'] = call.data['code']
+        await loaded_feed(hass).async_post('pgm', payload)
+
+    hass.services.async_register(DOMAIN, 'keypress', keypress, KEYPRESS_SCHEMA)
+    hass.services.async_register(DOMAIN, 'bypass_zone', bypass_zone, BYPASS_SCHEMA)
+    hass.services.async_register(DOMAIN, 'command_output', command_output, OUTPUT_SCHEMA)
+    await register_card(hass)
+    return True
+
+
+async def register_card(hass):
+    """Serve the keypad card; skipped when HTTP or the frontend is not running."""
+    if hass.http is None or 'frontend' not in hass.config.components:
+        return
+    from homeassistant.components.frontend import add_extra_js_url
+    from homeassistant.components.http import StaticPathConfig
+
+    path = Path(__file__).parent / 'frontend' / 'dsc-keypad-card.js'
+    await hass.http.async_register_static_paths([StaticPathConfig(CARD_URL, str(path), False)])
+    add_extra_js_url(hass, f'{CARD_URL}?v={CARD_VERSION}')
+
 
 async def async_setup_entry(hass,entry):
     feed=Feed(hass,entry)
     await feed.async_config_entry_first_refresh()
     entry.runtime_data=feed
+    feed.layout = layout_signature(feed.data)
+
+    @callback
+    def watch_layout():
+        if feed.data is not None and layout_signature(feed.data) != feed.layout:
+            feed.layout = layout_signature(feed.data)
+            _LOGGER.info('Zmieniono mieszkania lub funkcje DSC Direct; przeładowanie encji.')
+            hass.config_entries.async_schedule_reload(entry.entry_id)
+
+    entry.async_on_unload(feed.async_add_listener(watch_layout))
     entry.async_on_unload(feed.async_add_listener(feed.update_repair_issue))
     feed.update_repair_issue()
     entry.async_on_unload(entry.add_update_listener(async_reload_entry))
+    # Apartment devices link to the hub via via_device, so the hub must exist first.
+    dr.async_get(hass).async_get_or_create(config_entry_id=entry.entry_id, **DEVICE_INFO)
     await hass.config_entries.async_forward_entry_setups(entry,PLATFORMS)
     return True
 
@@ -171,11 +287,33 @@ def discover(entry,add,cls,want_binary):
 # so subclasses must not copy Point._attr_device_info.
 DEVICE_INFO=DeviceInfo(identifiers={(DOMAIN,'local_dsc_direct')},name='DSC Direct',manufacturer='DSC',model='EVL4 • TPI')
 
+
+def partition_device(data, partition):
+    """One HA device per described partition (apartment), linked to the EVL4 hub."""
+    info = data.get('partitions', {}).get(partition) if partition else None
+    if info is None:
+        return DEVICE_INFO
+    return DeviceInfo(
+        identifiers={(DOMAIN, f'partition_{partition}')},
+        name=info['name'],
+        manufacturer='DSC',
+        model=f'Partycja {partition}',
+        via_device=(DOMAIN, 'local_dsc_direct'),
+    )
+
+
+def zone_title(data, zone):
+    """'L05 · Kuchnia' from the add-on's zone item names."""
+    name = data['items'].get(f'l{zone}_open', [None, ''])[1]
+    return name.rsplit(' · ', 1)[0] if ' · ' in name else f'L{int(zone):02d} · Linia {zone}'
+
+
 class Point(CoordinatorEntity):
     _attr_has_entity_name=True
     _attr_device_info=DEVICE_INFO
     def __init__(self,feed,k,name):
         super().__init__(feed);self.k=k;self._attr_unique_id='dsc_direct_'+k;self._attr_name=name
+        self._attr_device_info=partition_device(feed.data,item_partition(k,feed.data))
     @property
     def available(self):
         d=self.coordinator.data

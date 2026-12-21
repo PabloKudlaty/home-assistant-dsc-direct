@@ -78,6 +78,64 @@
       "event_history_gap": {
         "name": "Event history gap"
       }
+    },
+    "alarm_control_panel": {
+      "alarm": {
+        "name": "Alarm"
+      }
+    },
+    "switch": {
+      "chime": {
+        "name": "Chime"
+      }
+    }
+  },
+  "services": {
+    "keypress": {
+      "name": "Press keypad keys",
+      "description": "Sends key presses to the partition exactly like a physical DSC keypad. Each call is forwarded immediately.",
+      "fields": {
+        "partition": {
+          "name": "Partition",
+          "description": "Described partition (apartment) number 1?8."
+        },
+        "keys": {
+          "name": "Keys",
+          "description": "1?6 keys: 0?9, *, #, F/A/P alarm keys, a?e function keys, < >."
+        }
+      }
+    },
+    "bypass_zone": {
+      "name": "Bypass zone",
+      "description": "Bypasses or restores a zone (*1) in its disarmed apartment.",
+      "fields": {
+        "zone": {
+          "name": "Zone",
+          "description": "Zone number 1?64 assigned to a described partition."
+        },
+        "bypass": {
+          "name": "Bypass",
+          "description": "On to bypass, off to restore."
+        }
+      }
+    },
+    "command_output": {
+      "name": "Trigger PGM output",
+      "description": "Activates a described command output (*7) for the partition.",
+      "fields": {
+        "partition": {
+          "name": "Partition",
+          "description": "Described partition number 1?8."
+        },
+        "output": {
+          "name": "Output",
+          "description": "Command output 1?4."
+        },
+        "code": {
+          "name": "Code",
+          "description": "DSC code, only if the panel requires one for command outputs. Not stored."
+        }
+      }
     }
   }
 }

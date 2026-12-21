@@ -16,8 +16,8 @@ SPEC.loader.exec_module(API)
 class BridgeContractTests(unittest.TestCase):
     def snapshot(self):
         return {
-            "api_version": 1,
-            "addon_version": "2.5.0",
+            "api_version": 2,
+            "addon_version": "3.0.0",
             "boot": "0123456789abcdef0123",
             "seq": 1,
             "live": True,
@@ -28,7 +28,18 @@ class BridgeContractTests(unittest.TestCase):
             "storage_problem": False,
             "connection_uptime_seconds": 10,
             "reconnect_count": 1,
-            "control": {"fresh": True},
+            "partitions": {
+                "1": {"name": "Mieszkanie 1", "fresh": True, "status": "disarmed", "chime": None,
+                      "arm_token": "t", "disarm_token": None},
+                "2": {"name": "Mieszkanie 2", "fresh": True, "status": "armed_night", "chime": True,
+                      "arm_token": None, "disarm_token": "t"},
+            },
+            "features": {"arming": True, "keypad": True, "bypass": False},
+            "digits": 4,
+            "zone_partitions": {"1": "1", "5": "2", "7": "3"},
+            "bypassed": ["5"],
+            "pgm_outputs": {"1": "Brama"},
+            "keypad_leds": {"ready": "on", "trouble": "flash"},
             "actions": {},
             "zone_types": {"1": "door"},
             "items": {"connection": [True, "Połączenie EVL4"]},
@@ -46,35 +57,36 @@ class BridgeContractTests(unittest.TestCase):
             API.validate_key("too-short")
 
     def test_rejects_unsupported_or_malformed_snapshot(self):
-        snapshot = self.snapshot()
-        snapshot["api_version"] = 99
-        with self.assertRaises(API.BridgeProtocolError):
-            API.validate_snapshot(snapshot)
+        self.assertIs(API.validate_snapshot(self.snapshot())["digits"], 4)
+        mutations = [
+            lambda s: s.update(api_version=1),
+            lambda s: s.update(api_version=99),
+            lambda s: s.update(items=[]),
+            lambda s: s["items"]["connection"].__setitem__(0, {"unexpected": True}),
+            lambda s: s["events"][0].update(seq=2),
+            lambda s: s.update(zone_types={"1": "unknown"}),
+            lambda s: s.update(reconnect_count=-1),
+            lambda s: s.pop("partitions"),
+            lambda s: s["partitions"].update({"9": {"name": "X", "fresh": True}}),
+            lambda s: s["partitions"]["1"].update(status="armed_vacation"),
+            lambda s: s["partitions"]["1"].update(chime="yes"),
+            lambda s: s.update(features={"panic": True}),
+            lambda s: s.update(digits=5),
+            lambda s: s.update(zone_partitions={"65": "1"}),
+            lambda s: s.update(zone_partitions={"1": "9"}),
+            lambda s: s.update(bypassed=["0"]),
+            lambda s: s.update(pgm_outputs={"5": "Brama"}),
+            lambda s: s.update(keypad_leds={"ready": "blink"}),
+        ]
+        for index, mutate in enumerate(mutations):
+            snapshot = self.snapshot()
+            mutate(snapshot)
+            with self.subTest(index=index), self.assertRaises(API.BridgeProtocolError):
+                API.validate_snapshot(snapshot)
 
         snapshot = self.snapshot()
-        snapshot["items"] = []
-        with self.assertRaises(API.BridgeProtocolError):
-            API.validate_snapshot(snapshot)
-
-        snapshot = self.snapshot()
-        snapshot["items"]["connection"][0] = {"unexpected": True}
-        with self.assertRaises(API.BridgeProtocolError):
-            API.validate_snapshot(snapshot)
-
-        snapshot = self.snapshot()
-        snapshot["events"][0]["seq"] = 2
-        with self.assertRaises(API.BridgeProtocolError):
-            API.validate_snapshot(snapshot)
-
-        snapshot = self.snapshot()
-        snapshot["zone_types"] = {"1": "unknown"}
-        with self.assertRaises(API.BridgeProtocolError):
-            API.validate_snapshot(snapshot)
-
-        snapshot = self.snapshot()
-        snapshot["reconnect_count"] = -1
-        with self.assertRaises(API.BridgeProtocolError):
-            API.validate_snapshot(snapshot)
+        snapshot["bypassed"] = None
+        self.assertIsNone(API.validate_snapshot(snapshot)["bypassed"])
 
     def test_freshness_prefers_explicit_data_signal(self):
         snapshot = self.snapshot()
@@ -83,8 +95,38 @@ class BridgeContractTests(unittest.TestCase):
 
         del snapshot["data_fresh"]
         self.assertTrue(API.snapshot_is_fresh(snapshot))
-        snapshot["control"]["fresh"] = False
+        snapshot["live"] = False
         self.assertFalse(API.snapshot_is_fresh(snapshot))
+
+    def test_assigns_items_to_described_apartments(self):
+        data = self.snapshot()
+        self.assertEqual(API.item_partition("p2", data), "2")
+        self.assertEqual(API.item_partition("p1_disarm", data), "1")
+        self.assertEqual(API.item_partition("l5_open", data), "2")
+        self.assertEqual(API.item_partition("l1_tamper", data), "1")
+        self.assertEqual(API.item_partition("fault_840_1", data), "1")
+        # Zone 7 belongs to an undescribed partition; zone 9 has no assignment.
+        self.assertIsNone(API.item_partition("l7_open", data))
+        self.assertIsNone(API.item_partition("l9_open", data))
+        self.assertIsNone(API.item_partition("p3", data))
+        self.assertIsNone(API.item_partition("connection", data))
+        self.assertIsNone(API.item_partition("fault_802", data))
+
+    def test_layout_signature_tracks_devices_and_features(self):
+        data = self.snapshot()
+        signature = API.layout_signature(data)
+        data["partitions"]["1"]["status"] = "armed_away"
+        data["bypassed"] = []
+        self.assertEqual(API.layout_signature(data), signature)
+        for change in (
+            lambda s: s["partitions"]["1"].update(name="Lokal 1"),
+            lambda s: s["zone_partitions"].update({"9": "1"}),
+            lambda s: s["features"].update(bypass=True),
+            lambda s: s["pgm_outputs"].update({"2": "Garaż"}),
+        ):
+            changed = self.snapshot()
+            change(changed)
+            self.assertNotEqual(API.layout_signature(changed), signature)
 
     def test_counts_only_missing_event_sequences(self):
         events = [{"seq": 4}, {"seq": 5}, {"seq": 8}]

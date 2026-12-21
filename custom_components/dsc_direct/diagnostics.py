@@ -29,7 +29,19 @@ async def async_get_config_entry_diagnostics(hass, entry):
             "storage_problem": data.get("storage_problem"),
             "events_gap": data.get("events_gap"),
             "event_gap_count": feed.event_gap_count,
-            "control_status": data.get("control", {}).get("status"),
+            "partitions": {
+                partition: {
+                    "name": info.get("name"),
+                    "status": info.get("status"),
+                    "fresh": info.get("fresh"),
+                    "chime": info.get("chime"),
+                }
+                for partition, info in data.get("partitions", {}).items()
+            },
+            "features": data.get("features", {}),
+            "zone_partitions": data.get("zone_partitions", {}),
+            "bypassed": data.get("bypassed"),
+            "pgm_outputs": data.get("pgm_outputs", {}),
             "zone_types": data.get("zone_types", {}),
         },
     }

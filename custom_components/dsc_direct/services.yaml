@@ -1,0 +1,52 @@
+keypress:
+  fields:
+    partition:
+      required: true
+      example: 1
+      selector:
+        number:
+          min: 1
+          max: 8
+          mode: box
+    keys:
+      required: true
+      example: "1"
+      selector:
+        text:
+bypass_zone:
+  fields:
+    zone:
+      required: true
+      example: 5
+      selector:
+        number:
+          min: 1
+          max: 64
+          mode: box
+    bypass:
+      required: true
+      selector:
+        boolean:
+command_output:
+  fields:
+    partition:
+      required: true
+      example: 1
+      selector:
+        number:
+          min: 1
+          max: 8
+          mode: box
+    output:
+      required: true
+      example: 1
+      selector:
+        number:
+          min: 1
+          max: 4
+          mode: box
+    code:
+      required: false
+      selector:
+        text:
+          type: password
