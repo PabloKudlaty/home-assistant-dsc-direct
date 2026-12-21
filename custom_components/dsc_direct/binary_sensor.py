@@ -1,7 +1,7 @@
 from homeassistant.components.binary_sensor import BinarySensorEntity,BinarySensorDeviceClass
 from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
-from . import Point,discover
+from . import DEVICE_INFO,Point,discover
 from .api import snapshot_is_fresh
 
 async def async_setup_entry(hass,entry,async_add_entities):
@@ -43,7 +43,7 @@ class BridgeDiagnostic(CoordinatorEntity, BinarySensorEntity):
         self.key = key
         self._attr_unique_id = f'dsc_direct_diagnostic_{key}'
         self._attr_translation_key = key
-        self._attr_device_info = Point._attr_device_info
+        self._attr_device_info = DEVICE_INFO
 
     @property
     def available(self):

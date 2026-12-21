@@ -167,9 +167,13 @@ def discover(entry,add,cls,want_binary):
         if batch:add(batch)
     entry.async_on_unload(feed.async_add_listener(scan));scan()
 
+# Shared constant: Entity metaclass turns class-level _attr_device_info into a property,
+# so subclasses must not copy Point._attr_device_info.
+DEVICE_INFO=DeviceInfo(identifiers={(DOMAIN,'local_dsc_direct')},name='DSC Direct',manufacturer='DSC',model='EVL4 • TPI')
+
 class Point(CoordinatorEntity):
     _attr_has_entity_name=True
-    _attr_device_info=DeviceInfo(identifiers={(DOMAIN,'local_dsc_direct')},name='DSC Direct',manufacturer='DSC',model='EVL4 • TPI')
+    _attr_device_info=DEVICE_INFO
     def __init__(self,feed,k,name):
         super().__init__(feed);self.k=k;self._attr_unique_id='dsc_direct_'+k;self._attr_name=name
     @property

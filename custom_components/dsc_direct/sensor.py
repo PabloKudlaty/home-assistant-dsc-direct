@@ -2,7 +2,7 @@ from homeassistant.components.sensor import SensorEntity, SensorDeviceClass
 from homeassistant.const import UnitOfTime
 from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
-from . import Point,discover
+from . import DEVICE_INFO,Point,discover
 from .api import detected_zone_count, parse_received_time
 
 async def async_setup_entry(hass,entry,async_add_entities):
@@ -38,7 +38,7 @@ class BridgeDiagnostic(CoordinatorEntity, SensorEntity):
         self.key = key
         self._attr_unique_id = f'dsc_direct_diagnostic_{key}'
         self._attr_translation_key = key
-        self._attr_device_info = Point._attr_device_info
+        self._attr_device_info = DEVICE_INFO
         if key == 'last_received':
             self._attr_device_class = SensorDeviceClass.TIMESTAMP
         elif key in ('freshness_threshold_seconds', 'connection_uptime_seconds'):

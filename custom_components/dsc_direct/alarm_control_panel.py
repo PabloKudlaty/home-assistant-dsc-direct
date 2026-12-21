@@ -7,7 +7,7 @@ from homeassistant.core import callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
-from . import Point
+from . import DEVICE_INFO
 from .api import snapshot_is_fresh
 
 async def async_setup_entry(hass,entry,async_add_entities):
@@ -24,7 +24,7 @@ async def async_setup_entry(hass,entry,async_add_entities):
 
 class DSCPanel(CoordinatorEntity,AlarmControlPanelEntity):
     _attr_has_entity_name=True
-    _attr_device_info=Point._attr_device_info
+    _attr_device_info=DEVICE_INFO
     _attr_code_format=CodeFormat.NUMBER
     _attr_code_arm_required=True
     def __init__(self,feed,part):

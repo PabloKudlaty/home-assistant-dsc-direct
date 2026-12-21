@@ -28,4 +28,4 @@ Integracja sprawdza strukturę odpowiedzi mostka i zgodność wersji API. Dane e
 
 Host i klucz można zmienić w menu konfiguracji integracji przez opcję **Reconfigure**; wpis integracji i identyfikatory encji pozostają zachowane. Klucz mostka jest lokalnym sekretem: nie udostępniaj eksportu diagnostycznego ani kopii konfiguracji.
 
-Testy lokalne kontraktu API: `uv run --python 3.13 --no-project python -B -m unittest discover -s tests -v`. Pull requesty są dodatkowo sprawdzane przez Hassfest i walidator HACS.
+Testy lokalne kontraktu API: `uv run --python 3.13 --no-project python -B -m unittest discover -s tests -v`. Test importu platform (`tests/test_platforms.py`) wymaga zainstalowanego pakietu `homeassistant` i bez niego jest pomijany; CI instaluje go automatycznie. Pull requesty są dodatkowo sprawdzane przez Hassfest i walidator HACS.
