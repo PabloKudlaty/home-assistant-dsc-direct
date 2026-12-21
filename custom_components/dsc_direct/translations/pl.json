@@ -8,13 +8,76 @@
           "bridge_key": "Klucz mostka",
           "host": "Host mostka z dolnej części panelu"
         }
+      },
+      "reconfigure": {
+        "title": "Zmień konfigurację DSC Direct",
+        "description": "Zmień host mostka lub jego klucz. PIN alarmu i hasło EVL4 nie są potrzebne.",
+        "data": {
+          "bridge_key": "Klucz mostka",
+          "host": "Host mostka z dolnej części panelu"
+        }
       }
     },
     "error": {
-      "cannot_connect": "Sprawdź klucz i działanie lokalnej aplikacji DSC Direct."
+      "cannot_connect": "Nie można połączyć się z mostkiem. Sprawdź dodatek i sieć lokalną.",
+      "invalid_host": "Wpisz host mostka wyświetlany przez dodatek.",
+      "invalid_key": "Format klucza mostka jest nieprawidłowy.",
+      "invalid_response": "Mostek zwrócił nieobsługiwaną lub nieprawidłową odpowiedź."
     },
     "abort": {
       "already_configured": "Dodano już DSC Direct."
+    }
+  },
+  "issues": {
+    "bridge_unavailable": {
+      "title": "Mostek DSC Direct jest niedostępny",
+      "description": "Home Assistant nie może połączyć się z lokalnym mostkiem albo mostek odrzucił klucz. Sprawdź stan dodatku, host, klucz i sieć lokalną."
+    },
+    "stale_panel_data": {
+      "title": "Dane centrali DSC są nieaktualne",
+      "description": "Mostek odpowiada, ale nie otrzymuje świeżych raportów TPI z centrali. Sprawdź połączenie EVL4 i zweryfikuj stan alarmu na fizycznej klawiaturze."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "addon_version": {
+        "name": "Wersja dodatku"
+      },
+      "api_version": {
+        "name": "Wersja API mostka"
+      },
+      "event_gap_count": {
+        "name": "Brakujące zdarzenia"
+      },
+      "bridge_restart_count": {
+        "name": "Ponowne uruchomienia mostka"
+      },
+      "detected_zone_count": {
+        "name": "Wykryte linie"
+      },
+      "last_received": {
+        "name": "Ostatni raport centrali"
+      },
+      "freshness_threshold_seconds": {
+        "name": "Próg aktualności danych"
+      },
+      "connection_uptime_seconds": {
+        "name": "Czas sesji TPI"
+      },
+      "reconnect_count": {
+        "name": "Ponowne połączenia TPI"
+      }
+    },
+    "binary_sensor": {
+      "data_stale": {
+        "name": "Dane centrali nieaktualne"
+      },
+      "storage_problem": {
+        "name": "Problem z historią"
+      },
+      "event_history_gap": {
+        "name": "Przerwa w historii zdarzeń"
+      }
     }
   }
 }

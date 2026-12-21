@@ -1,15 +1,15 @@
 {
   "domain": "dsc_direct",
   "name": "DSC Direct",
-  "version": "2.4.2",
+  "version": "2.5.0",
   "config_flow": true,
-  "documentation": "https://github.com/owner/repository",
+  "documentation": "https://github.com/PabloKudlaty/home-assistant-dsc-direct",
   "codeowners": [
-    "@owner"
+    "@PabloKudlaty"
   ],
   "requirements": [],
   "iot_class": "local_polling",
   "integration_type": "hub",
   "single_config_entry": true,
-  "issue_tracker": "https://github.com/owner/repository/issues"
+  "issue_tracker": "https://github.com/PabloKudlaty/home-assistant-dsc-direct/issues"
 }

@@ -8,13 +8,76 @@
           "bridge_key": "Bridge key",
           "host": "Bridge hostname from dashboard footer"
         }
+      },
+      "reconfigure": {
+        "title": "Reconfigure DSC Direct",
+        "description": "Update the bridge hostname or key. Your alarm PIN and EVL4 password are not needed.",
+        "data": {
+          "bridge_key": "Bridge key",
+          "host": "Bridge hostname from dashboard footer"
+        }
       }
     },
     "error": {
-      "cannot_connect": "Check your bridge key and local app."
+      "cannot_connect": "The local bridge could not be reached. Check the add-on and network.",
+      "invalid_host": "Enter the bridge hostname shown in the add-on.",
+      "invalid_key": "The bridge key format is invalid.",
+      "invalid_response": "The bridge returned an unsupported or malformed response."
     },
     "abort": {
       "already_configured": "Already configured."
+    }
+  },
+  "issues": {
+    "bridge_unavailable": {
+      "title": "DSC Direct bridge unavailable",
+      "description": "Home Assistant cannot reach the local bridge or the bridge key was rejected. Check the add-on status, hostname, key, and local network."
+    },
+    "stale_panel_data": {
+      "title": "DSC panel data is stale",
+      "description": "The bridge is responding, but it has not received a recent TPI update from the panel. Check the EVL4 connection and verify the alarm state at the physical keypad."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "addon_version": {
+        "name": "Add-on version"
+      },
+      "api_version": {
+        "name": "Bridge API version"
+      },
+      "event_gap_count": {
+        "name": "Missing events"
+      },
+      "bridge_restart_count": {
+        "name": "Bridge restarts"
+      },
+      "detected_zone_count": {
+        "name": "Detected zones"
+      },
+      "last_received": {
+        "name": "Last panel report"
+      },
+      "freshness_threshold_seconds": {
+        "name": "Freshness threshold"
+      },
+      "connection_uptime_seconds": {
+        "name": "TPI session uptime"
+      },
+      "reconnect_count": {
+        "name": "TPI reconnects"
+      }
+    },
+    "binary_sensor": {
+      "data_stale": {
+        "name": "Panel data stale"
+      },
+      "storage_problem": {
+        "name": "History storage problem"
+      },
+      "event_history_gap": {
+        "name": "Event history gap"
+      }
     }
   }
 }

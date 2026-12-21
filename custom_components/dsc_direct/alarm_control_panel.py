@@ -8,6 +8,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from . import Point
+from .api import snapshot_is_fresh
 
 async def async_setup_entry(hass,entry,async_add_entities):
     feed=entry.runtime_data
@@ -37,7 +38,7 @@ class DSCPanel(CoordinatorEntity,AlarmControlPanelEntity):
         return info if info.get('partition')==self.part else {}
     @property
     def available(self):
-        return super().available and bool(self.info.get('fresh'))
+        return super().available and snapshot_is_fresh(self.coordinator.data) and bool(self.info.get('fresh'))
     @property
     def alarm_state(self):
         try:return AlarmControlPanelState(self.info.get('status'))

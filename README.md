@@ -1,9 +1,9 @@
-# DSC Direct 2.4.2 — sterowanie z Home Assistant
+# DSC Direct 2.5.0 — sterowanie z Home Assistant
 
 Wydanie eksperymentalne. Nie instaluj jako jednego repozytorium. Zrób kopię obu wersji i konfiguracji. Nie usuwaj istniejących wpisów integracji ani aplikacji.
 
 1. Do repozytorium aplikacji przenieś zawartość home-assistant-dsc-direct-addon (repository.yaml w głównym katalogu). Zaktualizuj aplikację. Zachowaj istniejące opcje, w tym bridge_key, hasło i nazwy. Ustaw numer sprawdzonej partycji arm_partition (1–8; 0 wyłącza panel), pin_length (4 lub 6) i na początku ha_arming: false. Zapisz i zrestartuj aplikację.
-2. Do osobnego repozytorium Marketplace przenieś zawartość home-assistant-dsc-direct. W manifest.json zachowaj własne documentation, issue_tracker i codeowners, z nową wersją 2.4.2. Dla standardowej nazwy repozytorium możesz przed wgraniem wykonać lokalnie `python przygotuj.py TWOJ_LOGIN_GITHUB`. Nie publikuj haseł ani pliku opcji. Jeśli używasz wydań, opublikuj wydanie 2.4.2. Pobierz aktualizację integracji i zrestartuj HA. Nie zmieniaj hosta ani klucza. Tylko aplikacja łączy się z EVL4.
+2. Do osobnego repozytorium Marketplace przenieś zawartość home-assistant-dsc-direct. W `manifest.json` sprawdź adresy documentation, issue_tracker i codeowners. Nie publikuj haseł ani pliku opcji. Jeśli używasz wydań, opublikuj wydanie 2.5.0. Pobierz aktualizację integracji i zrestartuj HA. Nie zmieniaj hosta ani klucza. Tylko aplikacja łączy się z EVL4.
 3. W urządzeniu DSC Direct znajdź encję typu alarm_control_panel dla wybranej partycji. Jej rzeczywisty identyfikator zależy od HA. Dodaj ją do karty alarmu. Sprawdź zgodność stanów i usterki na fizycznej klawiaturze. Po zmianie partycji poprzednia encja może pozostać niedostępna. Starsza aplikacja 2.4.0 udostępnia tylko wcześniejsze czujniki.
 4. Aby włączyć sterowanie, ustaw w aplikacji `ha_arming: true` i uruchom ją ponownie. Wymaga gotowości bez wymuszenia. HA pokazuje przycisk „Poza domem” — w tym wydaniu wykonuje standardowe uzbrojenie kodem DSC (033), NIE wymusza trybu. Centrala może ustawić czuwanie domowe. Nie traktuj naciśnięcia przycisku ani czasu na wyjście jako potwierdzenia. Zweryfikuj końcowy tryb na klawiaturze oraz w encji (raport 652). Nie używaj akcji do automatyzacji wymagających pewnego trybu Away. Rozbrajanie wymaga osobnego włączenia. Brak kontaktu oznacza niedostępność, nie rozbrojenie. Stan nieznany nie jest potwierdzeniem bezpieczeństwa.
 
@@ -21,3 +21,11 @@ Atrybuty: ready_to_arm — gotowość do wysłania polecenia, blocked_reason —
 
 
 Konfiguracja pierwszego połączenia: adres wewnętrzny z dziennika aplikacji i jej klucz mostka.
+
+## Diagnostyka integracji 2.5.0
+
+Integracja sprawdza strukturę odpowiedzi mostka i zgodność wersji API. Dane encji zależnych od centrali stają się niedostępne, gdy raporty TPI przestaną być aktualne. Encje diagnostyczne pokazują wersje dodatku i API, ostatni raport, próg aktualności, czas i liczbę ponownych połączeń TPI, liczbę linii oraz wykryte luki i restarty. Czujniki binarne sygnalizują nieaktualne dane, błędy historii i luki historii zdarzeń. Home Assistant zgłasza problemy mostka w Ustawienia → System → Naprawy.
+
+Host i klucz można zmienić w menu konfiguracji integracji przez opcję **Reconfigure**; wpis integracji i identyfikatory encji pozostają zachowane. Klucz mostka jest lokalnym sekretem: nie udostępniaj eksportu diagnostycznego ani kopii konfiguracji.
+
+Testy lokalne kontraktu API: `uv run --python 3.13 --no-project python -B -m unittest discover -s tests -v`. Pull requesty są dodatkowo sprawdzane przez Hassfest i walidator HACS.
