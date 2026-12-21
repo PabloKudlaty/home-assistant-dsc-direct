@@ -4,7 +4,7 @@ Integracja odczytuje stan centrali DSC i steruje nią przez lokalny mostek aplik
 
 ## Instalacja i aktualizacja
 
-1. Zaktualizuj aplikację DSC Direct do 3.0.0 i opisz mieszkania w jej opcjach (`partitions`, `zone_partitions`, opcjonalnie `pgm_outputs`). Funkcje sterowania włączasz w aplikacji: `ha_arming`, `ha_disarming`, `ha_keypad`, `ha_bypass`, `ha_chime`, `ha_pgm` (domyślnie wyłączone).
+1. Zaktualizuj aplikację DSC Direct do 3.0.0 i opisz w jej opcjach mieszkania (`partitions`) oraz — opcjonalnie — nazwy, typy i mieszkania linii (`zones`) i wyjścia PGM (`pgm_outputs`). Linie są wykrywane automatycznie. Funkcje sterowania włączasz w aplikacji: `ha_arming`, `ha_disarming`, `ha_keypad`, `ha_bypass`, `ha_chime`, `ha_pgm` (domyślnie wyłączone).
 2. Zaktualizuj integrację (HACS lub kopia `custom_components/dsc_direct`) i zrestartuj Home Assistant. Host i klucz mostka pozostają bez zmian.
 3. Pierwsza konfiguracja: host mostka z dolnej części panelu aplikacji i klucz mostka z jej opcji. Nie wpisuj PIN-u ani hasła EVL4.
 
