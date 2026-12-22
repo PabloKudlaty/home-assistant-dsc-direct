@@ -124,6 +124,10 @@
         "bypass": {
           "name": "Bypass",
           "description": "Włączone — bypass, wyłączone — przywrócenie linii."
+        },
+        "code": {
+          "name": "Kod",
+          "description": "Kod DSC, wymagany przy włączonej opcji bypass_code w aplikacji. Home Assistant zapisuje dane usług, jeśli nie wykluczono zdarzeń call_service."
         }
       }
     },

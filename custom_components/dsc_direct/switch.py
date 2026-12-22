@@ -2,6 +2,7 @@
 
 from homeassistant.components.switch import SwitchEntity
 from homeassistant.core import callback
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from . import partition_device, zone_title
 from .api import snapshot_is_fresh
@@ -78,6 +79,12 @@ class BypassSwitch(PanelSwitch):
         await self._set(False)
 
     async def _set(self, bypass):
+        if self.coordinator.data.get('bypass_code'):
+            # Home Assistant switches cannot ask for a code.
+            raise HomeAssistantError(
+                'Centrala wymaga kodu do bypassu. Użyj panelu aplikacji DSC Direct albo karty klawiatury: '
+                f'*1, kod, {int(self.zone):02d}, #.'
+            )
         await self.coordinator.async_post('bypass', {'partition': self.partition, 'zone': self.zone, 'bypass': bypass})
 
 

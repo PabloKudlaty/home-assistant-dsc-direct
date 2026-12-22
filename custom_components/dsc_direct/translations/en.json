@@ -124,6 +124,10 @@
         "bypass": {
           "name": "Bypass",
           "description": "On to bypass, off to restore."
+        },
+        "code": {
+          "name": "Code",
+          "description": "DSC code, required when bypass_code is on in the add-on. Home Assistant records service data unless call_service events are excluded."
         }
       }
     },

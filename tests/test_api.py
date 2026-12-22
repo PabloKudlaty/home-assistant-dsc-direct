@@ -82,6 +82,7 @@ class BridgeContractTests(unittest.TestCase):
             lambda s: s.update(zone_partitions={"65": "1"}),
             lambda s: s.update(zone_partitions={"1": "9"}),
             lambda s: s.update(bypassed=["0"]),
+            lambda s: s.update(bypass_code="yes"),
             lambda s: s.update(pgm_outputs={"5": "Brama"}),
             lambda s: s.update(keypad_leds={"ready": "blink"}),
         ]

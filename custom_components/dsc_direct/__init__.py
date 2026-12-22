@@ -227,6 +227,7 @@ class Feed(DataUpdateCoordinator):
 PLATFORMS = ['binary_sensor', 'sensor', 'alarm_control_panel', 'switch', 'button']
 
 PARTITION = vol.All(vol.Coerce(int), vol.Range(min=1, max=8))
+PANEL_CODE = vol.All(cv.string, vol.Match(r'^(?:[0-9]{4}|[0-9]{6})$'))
 KEYPRESS_FIELDS = {
     vol.Required('partition'): PARTITION,
     vol.Required('keys'): vol.All(cv.string, vol.Match(KEYPAD_PATTERN.pattern + '$')),
@@ -236,13 +237,14 @@ BYPASS_SCHEMA = vol.Schema(
     {
         vol.Required('zone'): vol.All(vol.Coerce(int), vol.Range(min=1, max=64)),
         vol.Required('bypass'): cv.boolean,
+        vol.Optional('code'): PANEL_CODE,
     }
 )
 OUTPUT_SCHEMA = vol.Schema(
     {
         vol.Required('partition'): PARTITION,
         vol.Required('output'): vol.All(vol.Coerce(int), vol.Range(min=1, max=4)),
-        vol.Optional('code'): vol.All(cv.string, vol.Match(r'^(?:[0-9]{4}|[0-9]{6})$')),
+        vol.Optional('code'): PANEL_CODE,
     }
 )
 
@@ -296,7 +298,10 @@ async def async_setup(hass, config):
         if partition not in feed.data['partitions']:
             raise HomeAssistantError(f'Linia {zone} nie jest przypisana do opisanego mieszkania.')
         await require_call_control(hass, call, partition)
-        await feed.async_post('bypass', {'partition': partition, 'zone': zone, 'bypass': call.data['bypass']})
+        payload = {'partition': partition, 'zone': zone, 'bypass': call.data['bypass']}
+        if call.data.get('code'):
+            payload['pin'] = call.data['code']
+        await feed.async_post('bypass', payload)
 
     async def command_output(call):
         await require_call_control(hass, call, call.data['partition'])

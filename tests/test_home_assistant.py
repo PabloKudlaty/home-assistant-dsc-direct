@@ -155,6 +155,21 @@ class HomeAssistantTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(events, [2, 3])
         self.assertEqual(self.entry.runtime_data.event_gap_count, 0)
 
+    async def test_bypass_code_is_passed_only_by_service(self):
+        from homeassistant.exceptions import HomeAssistantError
+        from homeassistant.helpers import entity_registry as er
+
+        self.snapshot['bypass_code'] = True
+        await self.refresh()
+        switch = er.async_get(self.hass).async_get_entity_id('switch', 'dsc_direct', 'dsc_direct_bypass_l5')
+        with self.assertRaisesRegex(HomeAssistantError, 'wymaga kodu'):
+            await self.hass.services.async_call('switch', 'turn_on', {'entity_id': switch}, blocking=True)
+        self.assertEqual(self.posts, [])
+        await self.hass.services.async_call(
+            'dsc_direct', 'bypass_zone', {'zone': 5, 'bypass': True, 'code': '1234'}, blocking=True
+        )
+        self.assertEqual(self.posts, [('bypass', {'partition': '1', 'zone': '5', 'bypass': True, 'pin': '1234'})])
+
     async def test_repair_issue_ignores_short_outage(self):
         from homeassistant.helpers import issue_registry as ir
 

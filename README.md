@@ -1,14 +1,18 @@
-# DSC Direct 3.1.0 — integracja Home Assistant
+# DSC Direct 3.2.0 — integracja Home Assistant
 
-Integracja odczytuje stan centrali DSC i steruje nią przez lokalny mostek aplikacji **DSC Direct 3.1.0** (API mostka v2). Tylko aplikacja łączy się z EVL4. Starsza aplikacja (2.x, API v1) zostanie odrzucona jako niezgodna — zaktualizuj obie części razem.
+Integracja odczytuje stan centrali DSC i steruje nią przez lokalny mostek aplikacji **DSC Direct 3.2.0** (API mostka v2). Tylko aplikacja łączy się z EVL4. Starsza aplikacja (2.x, API v1) zostanie odrzucona jako niezgodna — zaktualizuj obie części razem.
 
 ## Instalacja i aktualizacja
 
-1. Zaktualizuj aplikację DSC Direct do 3.1.0 i opisz w jej opcjach mieszkania (`partitions`) oraz — opcjonalnie — nazwy, typy i mieszkania linii (`zones`) i wyjścia PGM (`pgm_outputs`). Linie są wykrywane automatycznie. Funkcje sterowania włączasz w aplikacji: `ha_arming`, `ha_disarming`, `ha_keypad`, `ha_bypass`, `ha_chime`, `ha_pgm` (domyślnie wyłączone).
+1. Zaktualizuj aplikację DSC Direct do 3.2.0 i opisz w jej opcjach mieszkania (`partitions`) oraz — opcjonalnie — nazwy, typy i mieszkania linii (`zones`) i wyjścia PGM (`pgm_outputs`). Linie są wykrywane automatycznie. Funkcje sterowania włączasz w aplikacji: `ha_arming`, `ha_disarming`, `ha_keypad`, `ha_bypass`, `ha_chime`, `ha_pgm` (domyślnie wyłączone).
 2. Zaktualizuj integrację (HACS lub kopia `custom_components/dsc_direct`) i zrestartuj Home Assistant. Host i klucz mostka pozostają bez zmian.
 3. Pierwsza konfiguracja: host mostka z dolnej części panelu aplikacji i klucz mostka z jej opcji. Nie wpisuj PIN-u ani hasła EVL4.
 
 Wymaga Home Assistant 2026.11 lub nowszego.
+
+### Zmiany w 3.2.0
+
+- Obsługa bypassu z kodem (opcja `bypass_code` w aplikacji): usługa `bypass_zone` ma pole `code`, a przełączniki bypassu wyjaśniają, gdzie podać kod.
 
 ### Zmiany w 3.1.0
 
@@ -47,7 +51,7 @@ entity: alarm_control_panel.mieszkanie_1_alarm
 | Usługa | Pola | Działanie |
 |---|---|---|
 | `dsc_direct.keypress` | `partition` 1–8, `keys` (1–6 klawiszy) | Naciśnięcie klawiszy jak na klawiaturze fizycznej. Tylko administrator i automatyzacje; nie wysyłaj tędy kodów. |
-| `dsc_direct.bypass_zone` | `zone` 1–64, `bypass` | Bypass / przywrócenie linii w rozbrojonym mieszkaniu. |
+| `dsc_direct.bypass_zone` | `zone` 1–64, `bypass`, `code` (opcjonalnie) | Bypass / przywrócenie linii w rozbrojonym mieszkaniu; kod tylko przy opcji `bypass_code`. |
 | `dsc_direct.command_output` | `partition`, `output` 1–4, `code` (opcjonalnie) | Wyzwolenie wyjścia PGM; kod tylko, gdy centrala go wymaga. |
 
 ## Bezpieczeństwo
@@ -55,7 +59,7 @@ entity: alarm_control_panel.mieszkanie_1_alarm
 - Wysłanie polecenia nie oznacza wykonania — stan zawsze pochodzi z raportów centrali. Brak automatycznych powtórek.
 - Klawiatura wymaga prawa sterowania encją alarmu mieszkania, które domyślnie ma każdy użytkownik poza grupą „tylko odczyt”. Kto je ma, obsługuje centralę jak klawiaturą fizyczną. Nie przyznawaj dostępu niezaufanym osobom, asystentom głosowym ani automatyzacjom.
 - Nie ustawiaj kodu domyślnego encji alarmu i nie zapisuj kodów w automatyzacjach. Mostek HTTP i TPI w LAN nie szyfrują transmisji.
-- **Home Assistant zapisuje w bazie dane wywołań usług.** Dotyczy to także kodu wpisanego w standardowej karcie alarmu (`alarm_control_panel.*`) i pola `code` w `command_output`; integracja nie może temu zapobiec. Aby kody nie trafiały do bazy i kopii zapasowych, dodaj do `configuration.yaml`:
+- **Home Assistant zapisuje w bazie dane wywołań usług.** Dotyczy to także kodu wpisanego w standardowej karcie alarmu (`alarm_control_panel.*`) i pola `code` w `command_output` oraz `bypass_zone`; integracja nie może temu zapobiec. Aby kody nie trafiały do bazy i kopii zapasowych, dodaj do `configuration.yaml`:
 
   ```yaml
   recorder:
@@ -65,7 +69,7 @@ entity: alarm_control_panel.mieszkanie_1_alarm
   ```
 
   Wcześniej zapisane wpisy znikną po okresie `purge_keep_days` (domyślnie 10 dni), ale pozostaną w starszych kopiach zapasowych.
-- Bypass działa, gdy centrala nie wymaga kodu do bypassu (domyślnie w DSC); w przeciwnym razie użyj klawiatury.
+- Jeśli centrala wymaga kodu do bypassu, włącz `bypass_code` w aplikacji. Przełączniki HA nie mogą zapytać o kod i pokażą wtedy błąd — użyj panelu aplikacji albo karty klawiatury (`*1`, kod, numer linii, `#`).
 
 ## Diagnostyka
 

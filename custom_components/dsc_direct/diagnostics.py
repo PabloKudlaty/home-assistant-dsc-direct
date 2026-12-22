@@ -39,6 +39,7 @@ async def async_get_config_entry_diagnostics(hass, entry):
             "features": data.get("features", {}),
             "zone_partitions": data.get("zone_partitions", {}),
             "bypassed": data.get("bypassed"),
+            "bypass_code": data.get("bypass_code", False),
             "pgm_outputs": data.get("pgm_outputs", {}),
             "zone_types": data.get("zone_types", {}),
         },

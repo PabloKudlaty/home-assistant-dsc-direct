@@ -27,6 +27,11 @@ bypass_zone:
       required: true
       selector:
         boolean:
+    code:
+      required: false
+      selector:
+        text:
+          type: password
 command_output:
   fields:
     partition:

@@ -177,6 +177,8 @@ def _validate_control(data: dict[str, Any]) -> None:
     bypassed = data.get("bypassed")
     if bypassed is not None and (not isinstance(bypassed, list) or not all(_is_zone(zone) for zone in bypassed)):
         raise BridgeProtocolError("invalid_bypassed")
+    if not isinstance(data.get("bypass_code", False), bool):
+        raise BridgeProtocolError("invalid_bypass_code")
     outputs = data.get("pgm_outputs")
     if not isinstance(outputs, dict) or any(
         not isinstance(output, str) or not re.fullmatch(r"[1-4]", output) or not isinstance(name, str) or not name
