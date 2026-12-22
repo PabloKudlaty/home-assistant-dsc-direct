@@ -1,7 +1,11 @@
 """One DSC alarm panel per described partition (apartment). State is reported by the panel, not by POST success."""
+
 import re
 from homeassistant.components.alarm_control_panel import (
-    AlarmControlPanelEntity, AlarmControlPanelEntityFeature, AlarmControlPanelState, CodeFormat,
+    AlarmControlPanelEntity,
+    AlarmControlPanelEntityFeature,
+    AlarmControlPanelState,
+    CodeFormat,
 )
 from homeassistant.core import callback
 from homeassistant.exceptions import HomeAssistantError
@@ -41,7 +45,7 @@ class DSCPanel(CoordinatorEntity, AlarmControlPanelEntity):
         super().__init__(feed)
         self.part = part
         self._attr_unique_id = 'dsc_direct_alarm_p' + part
-        self._attr_device_info = partition_device(feed.data, part)
+        self._attr_device_info = partition_device(feed, part)
 
     @property
     def info(self):
@@ -103,7 +107,9 @@ class DSCPanel(CoordinatorEntity, AlarmControlPanelEntity):
         if mode == 'disarm':
             token = info.get('disarm_token')
             if not self.available or not self.features.get('disarming') or not token:
-                raise HomeAssistantError(info.get('disarm_reason') or 'Rozbrojenie niedostępne. Sprawdź aplikację DSC Direct.')
+                raise HomeAssistantError(
+                    info.get('disarm_reason') or 'Rozbrojenie niedostępne. Sprawdź aplikację DSC Direct.'
+                )
         else:
             token = info.get('arm_token')
             if not self.available or not self.features.get('arming') or not token or info.get('status') != 'disarmed':

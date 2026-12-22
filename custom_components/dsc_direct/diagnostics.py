@@ -21,9 +21,7 @@ async def async_get_config_entry_diagnostics(hass, entry):
             "addon_version": data.get("addon_version"),
             "last_received": data.get("last_received"),
             "data_age_seconds": data.get("data_age_seconds"),
-            "freshness_threshold_seconds": data.get(
-                "freshness_threshold_seconds"
-            ),
+            "freshness_threshold_seconds": data.get("freshness_threshold_seconds"),
             "connection_uptime_seconds": data.get("connection_uptime_seconds"),
             "reconnect_count": data.get("reconnect_count"),
             "storage_problem": data.get("storage_problem"),

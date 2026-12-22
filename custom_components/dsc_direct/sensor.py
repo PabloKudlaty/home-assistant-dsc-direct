@@ -2,30 +2,36 @@ from homeassistant.components.sensor import SensorEntity, SensorDeviceClass
 from homeassistant.const import UnitOfTime
 from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
-from . import DEVICE_INFO,Point,discover
+from . import DEVICE_INFO, Point, discover
 from .api import detected_zone_count, parse_received_time
 
-async def async_setup_entry(hass,entry,async_add_entities):
-    discover(entry,async_add_entities,Reading,False)
-    async_add_entities([
-        BridgeDiagnostic(entry.runtime_data, 'addon_version'),
-        BridgeDiagnostic(entry.runtime_data, 'api_version'),
-        BridgeDiagnostic(entry.runtime_data, 'event_gap_count'),
-        BridgeDiagnostic(entry.runtime_data, 'bridge_restart_count'),
-        BridgeDiagnostic(entry.runtime_data, 'detected_zone_count'),
-        BridgeDiagnostic(entry.runtime_data, 'last_received'),
-        BridgeDiagnostic(entry.runtime_data, 'freshness_threshold_seconds'),
-        BridgeDiagnostic(entry.runtime_data, 'connection_uptime_seconds'),
-        BridgeDiagnostic(entry.runtime_data, 'reconnect_count'),
-    ])
 
-class Reading(Point,SensorEntity):
+async def async_setup_entry(hass, entry, async_add_entities):
+    discover(entry, async_add_entities, Reading, False)
+    async_add_entities(
+        [
+            BridgeDiagnostic(entry.runtime_data, 'addon_version'),
+            BridgeDiagnostic(entry.runtime_data, 'api_version'),
+            BridgeDiagnostic(entry.runtime_data, 'event_gap_count'),
+            BridgeDiagnostic(entry.runtime_data, 'bridge_restart_count'),
+            BridgeDiagnostic(entry.runtime_data, 'detected_zone_count'),
+            BridgeDiagnostic(entry.runtime_data, 'last_received'),
+            BridgeDiagnostic(entry.runtime_data, 'freshness_threshold_seconds'),
+            BridgeDiagnostic(entry.runtime_data, 'connection_uptime_seconds'),
+            BridgeDiagnostic(entry.runtime_data, 'reconnect_count'),
+        ]
+    )
+
+
+class Reading(Point, SensorEntity):
     @property
-    def native_value(self):return self.value
+    def native_value(self):
+        return self.value
+
     @property
     def extra_state_attributes(self):
-        if self.k.endswith(('_arm','_disarm')):
-            return self.coordinator.data['actions'].get(self.k[1:].replace('_',''),{})
+        if self.k.endswith(('_arm', '_disarm')):
+            return self.coordinator.data['actions'].get(self.k[1:].replace('_', ''), {})
         return {}
 
 

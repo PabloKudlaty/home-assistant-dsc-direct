@@ -16,13 +16,21 @@
           "bridge_key": "Bridge key",
           "host": "Bridge hostname from dashboard footer"
         }
+      },
+      "reauth_confirm": {
+        "title": "Bridge key rejected",
+        "description": "The add-on rejected the saved key. Enter the current bridge_key from the DSC Direct add-on options.",
+        "data": {
+          "bridge_key": "Bridge key"
+        }
       }
     },
     "error": {
       "cannot_connect": "The local bridge could not be reached. Check the add-on and network.",
       "invalid_host": "Enter the bridge hostname shown in the add-on.",
       "invalid_key": "The bridge key format is invalid.",
-      "invalid_response": "The bridge returned an unsupported or malformed response."
+      "invalid_response": "The bridge returned an unsupported or malformed response.",
+      "invalid_auth": "The add-on rejected this bridge key. Compare it with the bridge_key option."
     },
     "abort": {
       "already_configured": "Already configured."
@@ -31,7 +39,7 @@
   "issues": {
     "bridge_unavailable": {
       "title": "DSC Direct bridge unavailable",
-      "description": "Home Assistant cannot reach the local bridge or the bridge key was rejected. Check the add-on status, hostname, key, and local network."
+      "description": "Home Assistant has not been able to reach the local bridge for about 30 seconds. Check the add-on status, hostname, and local network."
     },
     "stale_panel_data": {
       "title": "DSC panel data is stale",
@@ -93,15 +101,15 @@
   "services": {
     "keypress": {
       "name": "Press keypad keys",
-      "description": "Sends key presses to the partition exactly like a physical DSC keypad. Each call is forwarded immediately.",
+      "description": "Sends key presses to the partition exactly like a physical DSC keypad. Administrators only. Home Assistant records service data, so never send codes this way; use the keypad card instead.",
       "fields": {
         "partition": {
           "name": "Partition",
-          "description": "Described partition (apartment) number 1?8."
+          "description": "Described partition (apartment) number 1–8."
         },
         "keys": {
           "name": "Keys",
-          "description": "1?6 keys: 0?9, *, #, F/A/P alarm keys, a?e function keys, < >."
+          "description": "1–6 keys: 0–9, *, #, F/A/P alarm keys, a–e function keys, < >."
         }
       }
     },
@@ -111,7 +119,7 @@
       "fields": {
         "zone": {
           "name": "Zone",
-          "description": "Zone number 1?64 assigned to a described partition."
+          "description": "Zone number 1–64 assigned to a described partition."
         },
         "bypass": {
           "name": "Bypass",
@@ -125,15 +133,15 @@
       "fields": {
         "partition": {
           "name": "Partition",
-          "description": "Described partition number 1?8."
+          "description": "Described partition number 1–8."
         },
         "output": {
           "name": "Output",
-          "description": "Command output 1?4."
+          "description": "Command output 1–4."
         },
         "code": {
           "name": "Code",
-          "description": "DSC code, only if the panel requires one for command outputs. Not stored."
+          "description": "DSC code, only if the panel requires one for command outputs. DSC Direct does not store it, but the Home Assistant recorder keeps service data unless call_service events are excluded."
         }
       }
     }

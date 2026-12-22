@@ -1,4 +1,5 @@
-// DSC Direct keypad card: every click is forwarded to the panel via dsc_direct.keypress.
+// DSC Direct keypad card: every click is forwarded to the panel over the WebSocket API.
+// Service calls are not used here because Home Assistant records their data, including typed codes.
 const KEYS = '123456789*0#'.split('');
 const FUNCTION_KEYS = [['a', 'F1 · W domu'], ['b', 'F2 · Poza domem'], ['c', 'F3 · Gong'], ['d', 'F4 · Reset'], ['e', 'F5 · Wyjście'], ['<', '◀'], ['>', '▶']];
 const EMERGENCY_KEYS = [['F', 'Pożar (F)'], ['A', 'Pomoc (A)'], ['P', 'Napad (P)']];
@@ -37,6 +38,7 @@ class DscKeypadCard extends HTMLElement {
     }
     this._config = { ...config, partition };
     this._queue = Promise.resolve();
+    this._sequence = 0;
     this._typed = 0;
     this._build();
   }
@@ -154,12 +156,18 @@ class DscKeypadCard extends HTMLElement {
       setTimeout(() => button.classList.remove('hit'), 150);
     }
     const partition = this._config.partition;
+    const sequence = this._sequence;
     // Chained so the panel receives clicks in the same order as on a physical keypad.
+    // After a failure the queued rest is dropped: a code with a missing digit would be a different code.
     this._queue = this._queue.then(async () => {
+      if (sequence !== this._sequence) return;
       try {
-        await this._hass.callService('dsc_direct', 'keypress', { partition, keys: key });
+        await this._hass.callWS({ type: 'dsc_direct/keypress', partition, keys: key });
       } catch (err) {
-        this._show(err?.message || 'Klawisz odrzucony.', true);
+        this._sequence += 1;
+        this._typed = 0;
+        this._typedEl.textContent = '';
+        this._show((err?.message || 'Klawisz odrzucony.') + ' Przerwano wpisywanie — naciśnij # i zacznij od nowa.', true);
         clearTimeout(this._errorTimer);
         this._errorTimer = setTimeout(() => {
           if (this._message.dataset.kind === 'error') this._show('', false);

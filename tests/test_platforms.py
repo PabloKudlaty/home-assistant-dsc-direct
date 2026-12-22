@@ -37,12 +37,10 @@ class PlatformImportTests(unittest.TestCase):
         return importlib.import_module(f"custom_components.dsc_direct.{name}")
 
     def identifiers(self, entity):
-        info = entity.device_info
-        self.assertIsInstance(info, dict)
-        return info["identifiers"]
+        return entity.device_info.identifiers
 
     def test_entities_are_grouped_per_apartment(self):
-        feed = SimpleNamespace(data=DATA)
+        feed = SimpleNamespace(data=DATA, hub_id="hub-id")
         hub = {("dsc_direct", "local_dsc_direct")}
         apartment_1 = {("dsc_direct", "partition_1")}
         apartment_2 = {("dsc_direct", "partition_2")}
@@ -69,8 +67,8 @@ class PlatformImportTests(unittest.TestCase):
                 self.assertEqual(self.identifiers(entity), identifiers)
 
         apartment = alarm.DSCPanel(feed, "2").device_info
-        self.assertEqual(apartment["name"], "Mieszkanie 2")
-        self.assertEqual(apartment["via_device"], ("dsc_direct", "local_dsc_direct"))
+        self.assertEqual(apartment.name, "Mieszkanie 2")
+        self.assertEqual(apartment.via_device_id, "hub-id")
         self.assertEqual(switch.BypassSwitch(feed, "5", "2").name, "L05 · Kuchnia · Bypass")
 
 

@@ -2,12 +2,7 @@ import importlib.util
 import unittest
 from pathlib import Path
 
-API_PATH = (
-    Path(__file__).resolve().parents[1]
-    / "custom_components"
-    / "dsc_direct"
-    / "api.py"
-)
+API_PATH = Path(__file__).resolve().parents[1] / "custom_components" / "dsc_direct" / "api.py"
 SPEC = importlib.util.spec_from_file_location("dsc_direct_api", API_PATH)
 API = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(API)
@@ -29,10 +24,22 @@ class BridgeContractTests(unittest.TestCase):
             "connection_uptime_seconds": 10,
             "reconnect_count": 1,
             "partitions": {
-                "1": {"name": "Mieszkanie 1", "fresh": True, "status": "disarmed", "chime": None,
-                      "arm_token": "t", "disarm_token": None},
-                "2": {"name": "Mieszkanie 2", "fresh": True, "status": "armed_night", "chime": True,
-                      "arm_token": None, "disarm_token": "t"},
+                "1": {
+                    "name": "Mieszkanie 1",
+                    "fresh": True,
+                    "status": "disarmed",
+                    "chime": None,
+                    "arm_token": "t",
+                    "disarm_token": None,
+                },
+                "2": {
+                    "name": "Mieszkanie 2",
+                    "fresh": True,
+                    "status": "armed_night",
+                    "chime": True,
+                    "arm_token": None,
+                    "disarm_token": "t",
+                },
             },
             "features": {"arming": True, "keypad": True, "bypass": False},
             "digits": 4,
@@ -127,6 +134,17 @@ class BridgeContractTests(unittest.TestCase):
             changed = self.snapshot()
             change(changed)
             self.assertNotEqual(API.layout_signature(changed), signature)
+
+    def test_detects_alarm_in_progress(self):
+        self.assertFalse(API.alarm_in_progress(self.snapshot()))
+        for change in (
+            lambda s: s["partitions"]["2"].update(status="triggered"),
+            lambda s: s["partitions"]["1"].update(status="pending"),
+            lambda s: s["items"].update({"l9_alarm": [True, "Alarm"]}),
+        ):
+            data = self.snapshot()
+            change(data)
+            self.assertTrue(API.alarm_in_progress(data))
 
     def test_counts_only_missing_event_sequences(self):
         events = [{"seq": 4}, {"seq": 5}, {"seq": 8}]

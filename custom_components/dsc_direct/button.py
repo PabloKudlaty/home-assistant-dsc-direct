@@ -1,4 +1,5 @@
 """PGM (command output) buttons, one per described output in each apartment."""
+
 from homeassistant.components.button import ButtonEntity
 from homeassistant.core import callback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
@@ -38,7 +39,7 @@ class OutputButton(CoordinatorEntity, ButtonEntity):
         self.output = output
         self._attr_unique_id = f'dsc_direct_pgm_p{partition}_o{output}'
         self._attr_name = feed.data['pgm_outputs'][output]
-        self._attr_device_info = partition_device(feed.data, partition)
+        self._attr_device_info = partition_device(feed, partition)
 
     @property
     def available(self):

@@ -10,7 +10,13 @@ KEY_PATTERN = re.compile(r"[A-Za-z0-9_-]{32,128}")
 KEYPAD_PATTERN = re.compile(r"[0-9*#FAPabcde<>]{1,6}")
 ZONE_TYPES = {"door", "motion", "smoke", "glass_break", "water", "other"}
 ALARM_STATUSES = {
-    "disarmed", "arming", "pending", "armed_away", "armed_home", "armed_night", "triggered",
+    "disarmed",
+    "arming",
+    "pending",
+    "armed_away",
+    "armed_home",
+    "armed_night",
+    "triggered",
 }
 FEATURES = ("arming", "disarming", "keypad", "bypass", "chime", "pgm")
 LED_STATES = {"on", "off", "flash"}
@@ -69,8 +75,7 @@ def validate_snapshot(data: Any) -> dict[str, Any]:
     if "last_received" in data and not isinstance(data["last_received"], str):
         raise BridgeProtocolError("invalid_last_received")
     if "freshness_threshold_seconds" in data and (
-        type(data["freshness_threshold_seconds"]) is not int
-        or data["freshness_threshold_seconds"] <= 0
+        type(data["freshness_threshold_seconds"]) is not int or data["freshness_threshold_seconds"] <= 0
     ):
         raise BridgeProtocolError("invalid_freshness_threshold")
     if "events_gap" in data and not isinstance(data["events_gap"], bool):
@@ -78,9 +83,7 @@ def validate_snapshot(data: Any) -> dict[str, Any]:
     if "storage_problem" in data and not isinstance(data["storage_problem"], bool):
         raise BridgeProtocolError("invalid_storage_problem")
     for metric in ("connection_uptime_seconds", "reconnect_count"):
-        if metric in data and (
-            type(data[metric]) is not int or data[metric] < 0
-        ):
+        if metric in data and (type(data[metric]) is not int or data[metric] < 0):
             raise BridgeProtocolError(f"invalid_{metric}")
     _validate_control(data)
 
@@ -93,10 +96,7 @@ def validate_snapshot(data: Any) -> dict[str, Any]:
             or not isinstance(item, (list, tuple))
             or len(item) != 2
             or not isinstance(item[1], str)
-            or (
-                item[0] is not None
-                and not isinstance(item[0], (bool, int, float, str))
-            )
+            or (item[0] is not None and not isinstance(item[0], (bool, int, float, str)))
         ):
             raise BridgeProtocolError("invalid_item")
 
@@ -163,8 +163,7 @@ def _validate_control(data: dict[str, Any]) -> None:
 
     features = data.get("features")
     if not isinstance(features, dict) or any(
-        name not in FEATURES or not isinstance(enabled, bool)
-        for name, enabled in features.items()
+        name not in FEATURES or not isinstance(enabled, bool) for name, enabled in features.items()
     ):
         raise BridgeProtocolError("invalid_features")
     if type(data.get("digits")) is not int or data["digits"] not in (0, 4, 6):
@@ -172,21 +171,15 @@ def _validate_control(data: dict[str, Any]) -> None:
 
     zone_partitions = data.get("zone_partitions")
     if not isinstance(zone_partitions, dict) or any(
-        not _is_zone(zone) or not _is_partition(partition)
-        for zone, partition in zone_partitions.items()
+        not _is_zone(zone) or not _is_partition(partition) for zone, partition in zone_partitions.items()
     ):
         raise BridgeProtocolError("invalid_zone_partitions")
     bypassed = data.get("bypassed")
-    if bypassed is not None and (
-        not isinstance(bypassed, list) or not all(_is_zone(zone) for zone in bypassed)
-    ):
+    if bypassed is not None and (not isinstance(bypassed, list) or not all(_is_zone(zone) for zone in bypassed)):
         raise BridgeProtocolError("invalid_bypassed")
     outputs = data.get("pgm_outputs")
     if not isinstance(outputs, dict) or any(
-        not isinstance(output, str)
-        or not re.fullmatch(r"[1-4]", output)
-        or not isinstance(name, str)
-        or not name
+        not isinstance(output, str) or not re.fullmatch(r"[1-4]", output) or not isinstance(name, str) or not name
         for output, name in outputs.items()
     ):
         raise BridgeProtocolError("invalid_pgm_outputs")
@@ -226,6 +219,13 @@ def layout_signature(data: dict[str, Any]) -> tuple:
     )
 
 
+def alarm_in_progress(data: dict[str, Any]) -> bool:
+    """An alarm, an exit/entry delay or a zone still reporting an alarm."""
+    return any(
+        info.get("status") in ("arming", "pending", "triggered") for info in data.get("partitions", {}).values()
+    ) or any(item[0] is True and re.fullmatch(r"l[0-9]+_alarm", key) for key, item in data.get("items", {}).items())
+
+
 def count_missing_sequences(previous_sequence: int, events: list, latest_sequence: int) -> int:
     """Count event sequence numbers absent between the saved cursor and snapshot."""
     expected = previous_sequence + 1
@@ -246,9 +246,7 @@ def detected_zone_count(items: dict) -> int:
     zones = {
         key.partition("_")[0]
         for key in items
-        if isinstance(key, str)
-        and "_" in key
-        and re.fullmatch(r"l[1-9][0-9]*", key.partition("_")[0])
+        if isinstance(key, str) and "_" in key and re.fullmatch(r"l[1-9][0-9]*", key.partition("_")[0])
     }
     return len(zones)
 

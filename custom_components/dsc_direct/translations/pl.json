@@ -16,13 +16,21 @@
           "bridge_key": "Klucz mostka",
           "host": "Host mostka z dolnej części panelu"
         }
+      },
+      "reauth_confirm": {
+        "title": "Odrzucony klucz mostka",
+        "description": "Aplikacja odrzuciła zapisany klucz. Wpisz aktualny bridge_key z opcji aplikacji DSC Direct.",
+        "data": {
+          "bridge_key": "Klucz mostka"
+        }
       }
     },
     "error": {
       "cannot_connect": "Nie można połączyć się z mostkiem. Sprawdź dodatek i sieć lokalną.",
       "invalid_host": "Wpisz host mostka wyświetlany przez dodatek.",
       "invalid_key": "Format klucza mostka jest nieprawidłowy.",
-      "invalid_response": "Mostek zwrócił nieobsługiwaną lub nieprawidłową odpowiedź."
+      "invalid_response": "Mostek zwrócił nieobsługiwaną lub nieprawidłową odpowiedź.",
+      "invalid_auth": "Aplikacja odrzuciła ten klucz. Porównaj go z opcją bridge_key."
     },
     "abort": {
       "already_configured": "Dodano już DSC Direct."
@@ -31,7 +39,7 @@
   "issues": {
     "bridge_unavailable": {
       "title": "Mostek DSC Direct jest niedostępny",
-      "description": "Home Assistant nie może połączyć się z lokalnym mostkiem albo mostek odrzucił klucz. Sprawdź stan dodatku, host, klucz i sieć lokalną."
+      "description": "Home Assistant od około 30 sekund nie może połączyć się z lokalnym mostkiem. Sprawdź stan aplikacji, host i sieć lokalną."
     },
     "stale_panel_data": {
       "title": "Dane centrali DSC są nieaktualne",
@@ -92,48 +100,48 @@
   },
   "services": {
     "keypress": {
-      "name": "Naci?nij klawisze",
-      "description": "Wysy?a naci?ni?cia klawiszy do partycji dok?adnie jak fizyczna klawiatura DSC. Ka?de wywo?anie jest przekazywane od razu.",
+      "name": "Naciśnij klawisze",
+      "description": "Wysyła naciśnięcia klawiszy do partycji dokładnie jak fizyczna klawiatura DSC. Tylko dla administratorów. Home Assistant zapisuje dane usług, więc nie wysyłaj tędy kodów — użyj karty klawiatury.",
       "fields": {
         "partition": {
           "name": "Partycja",
-          "description": "Numer opisanej partycji (mieszkania) 1?8."
+          "description": "Numer opisanej partycji (mieszkania) 1–8."
         },
         "keys": {
           "name": "Klawisze",
-          "description": "1?6 klawiszy: 0?9, *, #, F/A/P, klawisze funkcyjne a?e, < >."
+          "description": "1–6 klawiszy: 0–9, *, #, F/A/P, klawisze funkcyjne a–e, < >."
         }
       }
     },
     "bypass_zone": {
       "name": "Bypass linii",
-      "description": "W??cza lub cofa bypass linii (*1) w rozbrojonym mieszkaniu.",
+      "description": "Włącza lub cofa bypass linii (*1) w rozbrojonym mieszkaniu.",
       "fields": {
         "zone": {
           "name": "Linia",
-          "description": "Numer linii 1?64 przypisanej do opisanej partycji."
+          "description": "Numer linii 1–64 przypisanej do opisanej partycji."
         },
         "bypass": {
           "name": "Bypass",
-          "description": "W??czone ? bypass, wy??czone ? przywr?cenie linii."
+          "description": "Włączone — bypass, wyłączone — przywrócenie linii."
         }
       }
     },
     "command_output": {
-      "name": "Wyzw?l wyj?cie PGM",
-      "description": "Aktywuje opisane wyj?cie (*7) dla partycji.",
+      "name": "Wyzwól wyjście PGM",
+      "description": "Aktywuje opisane wyjście (*7) dla partycji.",
       "fields": {
         "partition": {
           "name": "Partycja",
-          "description": "Numer opisanej partycji 1?8."
+          "description": "Numer opisanej partycji 1–8."
         },
         "output": {
-          "name": "Wyj?cie",
-          "description": "Wyj?cie 1?4."
+          "name": "Wyjście",
+          "description": "Wyjście 1–4."
         },
         "code": {
           "name": "Kod",
-          "description": "Kod DSC, tylko je?li centrala go wymaga dla wyj??. Nie jest zapisywany."
+          "description": "Kod DSC, tylko jeśli centrala go wymaga dla wyjść. DSC Direct go nie zapisuje, ale rejestrator Home Assistant przechowuje dane usług, jeśli nie wykluczono zdarzeń call_service."
         }
       }
     }

@@ -1,4 +1,5 @@
 """Zone bypass and chime switches. Their state always comes from panel reports."""
+
 from homeassistant.components.switch import SwitchEntity
 from homeassistant.core import callback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
@@ -38,7 +39,7 @@ class PanelSwitch(CoordinatorEntity, SwitchEntity):
     def __init__(self, feed, partition):
         super().__init__(feed)
         self.partition = partition
-        self._attr_device_info = partition_device(feed.data, partition)
+        self._attr_device_info = partition_device(feed, partition)
 
     @property
     def available(self):
@@ -77,9 +78,7 @@ class BypassSwitch(PanelSwitch):
         await self._set(False)
 
     async def _set(self, bypass):
-        await self.coordinator.async_post(
-            'bypass', {'partition': self.partition, 'zone': self.zone, 'bypass': bypass}
-        )
+        await self.coordinator.async_post('bypass', {'partition': self.partition, 'zone': self.zone, 'bypass': bypass})
 
 
 class ChimeSwitch(PanelSwitch):
